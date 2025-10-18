@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SaraBay - لوحة التحكم (SPA)</title>
+
+  <!-- Cairo font -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Feather icons -->
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body { font-family: 'Cairo', sans-serif; background:#f3f4f6; }
+    :root{
+      --primary:#1e3a8a;      /* ازرق داكن */
+      --secondary:#10b981;    /* اخضر */
+      --accent:#f3f4f6;
+      --muted:#6b7280;
+      --danger:#ef4444;
+      --card-bg:#ffffff;
+    }
+
+    /* sidebar collapsed */
+    .sidebar-collapsed { width:72px !important; }
+    .sidebar-collapsed .sidebar-text { display:none; }
+    .sidebar-collapsed .sidebar-icons-only { justify-center; }
+
+    /* section transitions */
+    .view {
+      transition: transform .38s cubic-bezier(.2,.9,.2,1), opacity .28s ease;
+    }
+    .view-enter { transform: translateX(20px); opacity: 0; }
+    .view-enter.view-enter-active { transform: translateX(0); opacity: 1; }
+    .view-exit { transform: translateX(0); opacity: 1; }
+    .view-exit.view-exit-active { transform: translateX(-20px); opacity: 0; }
+
+    /* nice scrollbar for lists */
+    .nice-scroll::-webkit-scrollbar { width: 8px; height:8px; }
+    .nice-scroll::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.08); border-radius: 8px; }
+
+    /* small helpers */
+    .glass { background: linear-gradient(180deg, rgba(255,255,255,0.88), rgba(255,255,255,0.86)); box-shadow: 0 6px 18px rgba(16,24,40,0.06); border-radius: 12px; }
+  </style>
+</head>
+<body class="overflow-hidden">
+
+  <!-- APP WRAPPER -->
+  <div class="flex h-screen">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar fixed top-0 right-0 h-full bg-white/95 border-l border-slate-200 w-72 flex flex-col z-40">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-700 to-indigo-500 flex items-center justify-center text-white text-lg font-bold">S</div>
+          <div>
+            <div class="text-indigo-900 font-bold text-lg">SaraBay</div>
+            <div class="text-sm text-slate-400">نظام المتاجر</div>
+          </div>
+        </div>
+        <button id="toggleSidebar" class="p-2 rounded-full hover:bg-slate-100 text-slate-500" title="طي القائمة">
+          <i data-feather="chevron-left"></i>
+        </button>
+      </div>
+
+      <!-- profile -->
+      <div class="p-4 flex items-center gap-3 border-b border-slate-100">
+        <div class="w-12 h-12 rounded-full bg-indigo-700 text-white flex items-center justify-center">م</div>
+        <div class="sidebar-text">
+          <div class="text-sm font-semibold text-slate-800">محمد علي</div>
+          <div class="text-xs text-slate-400">مدير النظام</div>
+        </div>
+      </div>
+
+      <!-- nav -->
+      <nav class="p-3 mt-3 flex-1 overflow-auto nice-scroll">
+        <ul class="space-y-1">
+          <li><button data-view="dashboard" class="nav-btn w-full flex items-center gap-3 p-3 rounded-lg text-slate-700 hover:bg-indigo-50 hover:text-indigo-800 active:bg-indigo-100"><i data-feather="home" class="w-5 h-5"></i><span class="sidebar-text font-semibold">لوحة التحكم</span></button></li>
+          <li><button data-view="products" class="nav-btn w-full flex items-center gap-3 p-3 rounded-lg text-slate-400 hover:bg-indigo-50 hover:text-indigo-800"><i data-feather="package" class="w-5 h-5"></i><span class="sidebar-text">المنتجات</span></button></li>
+          <li><button data-view="inventory" class="nav-btn w-full flex items-center gap-3 p-3 rounded-lg text-slate-400 hover:bg-indigo-50 hover:text-indigo-800"><i data-feather="database" class="w-5 h-5"></i><span class="sidebar-text">المخزن</span></button></li>
+          <li><button data-view="sales" class="nav-btn w-full flex items-center gap-3 p-3 rounded-lg text-slate-400 hover:bg-indigo-50 hover:text-indigo-800"><i data-feather="dollar-sign" class="w-5 h-5"></i><span class="sidebar-text">المبيعات</span></button></li>
+          <li><button data-view="reports" class="nav-btn w-full flex items-center gap-3 p-3 rounded-lg text-slate-400 hover:bg-indigo-50 hover:text-indigo-800"><i data-feather="pie-chart" class="w-5 h-5"></i><span class="sidebar-text">التقارير</span></button></li>
+          <li><button data-view="users" class="nav-btn w-full flex items-center gap-3 p-3 rounded-lg text-slate-400 hover:bg-indigo-50 hover:text-indigo-800"><i data-feather="users" class="w-5 h-5"></i><span class="sidebar-text">المستخدمين</span></button></li>
+          <li><button data-view="settings" class="nav-btn w-full flex items-center gap-3 p-3 rounded-lg text-slate-400 hover:bg-indigo-50 hover:text-indigo-800"><i data-feather="settings" class="w-5 h-5"></i><span class="sidebar-text">الإعدادات</span></button></li>
+        </ul>
+      </nav>
+
+      <div class="p-4 border-t">
+        <button id="logoutBtn" class="w-full flex items-center gap-3 p-3 rounded-lg text-red-600 hover:bg-red-50"><i data-feather="log-out"></i><span class="sidebar-text">تسجيل الخروج</span></button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div id="main" class="flex-1 mr-72 overflow-auto min-h-screen">
+
+      <!-- TOP BAR -->
+      <header class="bg-white sticky top-0 z-30 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <h1 id="pageTitle" class="text-xl font-bold text-slate-800 flex items-center gap-2"><i data-feather="home"></i> لوحة التحكم</h1>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="text-slate-600">مرحباً، محمد</div>
+            <button class="p-2 rounded-full hover:bg-slate-100"><i data-feather="bell"></i></button>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTENT WRAPPER -->
+      <main class="max-w-7xl mx-auto p-6 space-y-6">
+
+        <!-- -- DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view bg-transparent">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- card 1 -->
+            <div class="glass p-5">
+              <p class="text-slate-500 text-sm">إجمالي المبيعات (هذا الشهر)</p>
+              <div class="mt-4">
+                <div class="text-3xl font-extrabold text-slate-900">23,450 ر.س</div>
+                <div class="text-sm text-slate-400 mt-1">نسبة نمو <span class="text-green-600 font-semibold">12%</span> عن الشهر الماضي</div>
+              </div>
+            </div>
+
+            <!-- card 2 -->
+            <div class="glass p-5">
+              <p class="text-slate-500 text-sm">أوامر جديدة</p>
+              <div class="mt-4">
+                <div class="text-3xl font-extrabold text-slate-900">32</div>
+                <div class="text-sm text-slate-400 mt-1">قيد المعالجة / قيد الشحن</div>
+              </div>
+            </div>
+
+            <!-- card 3 -->
+            <div class="glass p-5">
+              <p class="text-slate-500 text-sm">منتجات نفذت</p>
+              <div class="mt-4">
+                <div class="text-3xl font-extrabold text-slate-900">6</div>
+                <div class="text-sm text-slate-400 mt-1">راجع المخزون لإعادة التوريد</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- chart -->
+          <div class="mt-6 bg-white rounded-xl p-5 shadow">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-lg">مخطط المبيعات (آخر 6 أشهر)</h3>
+              <button class="text-indigo-700"><i data-feather="download"></i></button>
+            </div>
+            <canvas id="dashboardChart" height="160"></canvas>
+          </div>
+
+        </section>
+
+        <!-- -- PRODUCTS VIEW -->
+        <section id="view-products" class="view hidden">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-bold">المنتجات</h2>
+            <div class="flex items-center gap-3">
+              <input id="productSearch" type="text" placeholder="ابحث عن منتج..." class="border rounded-lg px-3 py-2" />
+              <button id="openAddProduct" class="bg-indigo-700 text-white px-4 py-2 rounded-lg flex items-center gap-2"><i data-feather="plus"></i> إضافة منتج</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl shadow overflow-auto">
+            <table class="w-full text-right">
+              <thead class="bg-slate-50">
+                <tr class="text-slate-600">
+                  <th class="px-5 py-3">الصورة</th>
+                  <th class="px-5 py-3">اسم المنتج</th>
+                  <th class="px-5 py-3">القسم</th>
+                  <th class="px-5 py-3">السعر</th>
+                  <th class="px-5 py-3">المخزون</th>
+                  <th class="px-5 py-3">الحالة</th>
+                  <th class="px-5 py-3">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y">
+                <!-- sample rows -->
+                <tr class="hover:bg-slate-50">
+                  <td class="px-5 py-4"><img src="https://via.placeholder.com/60" class="w-14 h-14 rounded-lg object-cover" alt=""></td>
+                  <td class="px-5 py-4 font-medium">سماعات أيفون</td>
+                  <td class="px-5 py-4 text-slate-500">أجهزة</td>
+                  <td class="px-5 py-4 font-semibold">120 ر.س</td>
+                  <td class="px-5 py-4">8</td>
+                  <td class="px-5 py-4"><span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs">كمية قليلة</span></td>
+                  <td class="px-5 py-4">
+                    <div class="flex gap-2">
+                      <button class="p-2 text-indigo-700 hover:bg-indigo-50 rounded"><i data-feather="edit"></i></button>
+                      <button class="p-2 text-red-600 hover:bg-red-50 rounded"><i data-feather="trash-2"></i></button>
+                    </div>
+                  </td>
+                </tr>
+                <!-- more rows can be added -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- -- INVENTORY VIEW -->
+        <section id="view-inventory" class="view hidden">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-bold">المخزن</h2>
+            <button class="bg-indigo-700 text-white px-4 py-2 rounded-lg"><i data-feather="plus"></i> إضافة جرد</button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="glass p-4">
+              <p class="text-sm text-slate-500">إجمالي المنتجات</p>
+              <div class="text-2xl font-bold mt-2">124</div>
+            </div>
+            <div class="glass p-4">
+              <p class="text-sm text-slate-500">المنتجات المتوفرة</p>
+              <div class="text-2xl font-bold mt-2">89</div>
+            </div>
+            <div class="glass p-4">
+              <p class="text-sm text-slate-500">المنتجات النادرة</p>
+              <div class="text-2xl font-bold mt-2">15</div>
+            </div>
+          </div>
+
+          <div class="mt-4 bg-white rounded-xl shadow p-4">
+            <h3 class="font-bold mb-3">جرد المخزون</h3>
+            <div class="overflow-auto">
+              <table class="w-full text-right">
+                <thead class="bg-slate-50">
+                  <tr class="text-slate-600">
+                    <th class="px-4 py-2">المنتج</th><th class="px-4 py-2">الكمية</th><th class="px-4 py-2">آخر تحديث</th><th class="px-4 py-2">الحالة</th><th class="px-4 py-2">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y">
+                  <tr><td class="px-4 py-3">سماعات أيفون</td><td class="px-4 py-3">8 متبقي</td><td class="px-4 py-3">2025-10-15</td><td class="px-4 py-3"><span class="px-2 py-1 rounded-full bg-yellow-100 text-yellow-800 text-xs">كمية قليلة</span></td><td class="px-4 py-3"><button class="text-indigo-700"><i data-feather="edit"></i></button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- -- SALES VIEW -->
+        <section id="view-sales" class="view hidden">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-bold">المبيعات</h2>
+            <div class="flex items-center gap-3">
+              <input type="date" class="border rounded-lg px-3 py-2" />
+              <button class="bg-indigo-700 text-white px-4 py-2 rounded-lg">تصفية</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="col-span-2 bg-white rounded-xl shadow p-4">
+              <h3 class="font-bold mb-3">قائمة الفواتير</h3>
+              <div class="overflow-auto">
+                <table class="w-full text-right">
+                  <thead class="bg-slate-50"><tr class="text-slate-600"><th class="px-4 py-2">رقم الفاتورة</th><th class="px-4 py-2">العميل</th><th class="px-4 py-2">القيمة</th><th class="px-4 py-2">الحالة</th><th class="px-4 py-2">تاريخ</th></tr></thead>
+                  <tbody class="divide-y">
+                    <tr class="hover:bg-slate-50"><td class="px-4 py-3">#1023</td><td class="px-4 py-3">أحمد محمد</td><td class="px-4 py-3 font-semibold">450 ر.س</td><td class="px-4 py-3"><span class="px-2 py-1 rounded-full bg-green-100 text-green-800 text-xs">مكتملة</span></td><td class="px-4 py-3">2025-10-10</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow p-4">
+              <h3 class="font-bold mb-3">توزيع القنوات</h3>
+              <canvas id="salesChannelChart" height="220"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- -- REPORTS VIEW -->
+        <section id="view-reports" class="view hidden">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-bold">التقارير</h2>
+            <div class="flex items-center gap-3">
+              <select class="border rounded-lg px-3 py-2">
+                <option>هذا الشهر</option>
+                <option>الشهر الماضي</option>
+                <option>هذا العام</option>
+              </select>
+              <button class="bg-indigo-700 text-white px-4 py-2 rounded-lg">تصفية</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl shadow p-4">
+              <h3 class="font-bold mb-3">تقرير المبيعات</h3>
+              <canvas id="reportsSalesChart" height="220"></canvas>
+            </div>
+            <div class="bg-white rounded-xl shadow p-4">
+              <h3 class="font-bold mb-3">تقرير المنتجات</h3>
+              <canvas id="reportsProductsChart" height="220"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- -- USERS VIEW -->
+        <section id="view-users" class="view hidden">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-bold">المستخدمين</h2>
+            <button class="bg-indigo-700 text-white px-4 py-2 rounded-lg"><i data-feather="user-plus"></i> إضافة مستخدم</button>
+          </div>
+
+          <div class="bg-white rounded-xl shadow overflow-auto">
+            <table class="w-full text-right">
+              <thead class="bg-slate-50"><tr class="text-slate-600"><th class="px-6 py-3">المستخدم</th><th class="px-6 py-3">البريد</th><th class="px-6 py-3">الدور</th><th class="px-6 py-3">الحالة</th></tr></thead>
+              <tbody class="divide-y">
+                <tr class="hover:bg-slate-50"><td class="px-6 py-4">محمد علي</td><td class="px-6 py-4">mohammed@ex.com</td><td class="px-6 py-4">مدير</td><td class="px-6 py-4"><span class="px-2 py-1 rounded-full bg-green-100 text-green-800 text-xs">نشط</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- -- SETTINGS VIEW -->
+        <section id="view-settings" class="view hidden">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-bold">الإعدادات</h2>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl shadow p-4">
+              <h3 class="font-bold mb-3">إعدادات المتجر</h3>
+              <div class="space-y-3">
+                <div><label class="text-sm text-slate-600">اسم المتجر</label><input class="w-full border rounded-lg px-3 py-2" value="SaraBay"></div>
+                <div><label class="text-sm text-slate-600">العملة</label><input class="w-full border rounded-lg px-3 py-2" value="ر.س"></div>
+                <div class="flex justify-end"><button class="bg-indigo-700 text-white px-4 py-2 rounded-lg">حفظ</button></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow p-4">
+              <h3 class="font-bold mb-3">الأمان</h3>
+              <div class="space-y-3">
+                <div><label class="text-sm text-slate-600">توثيق بخطوتين</label><div class="mt-2"><button class="border px-3 py-1 rounded-lg">تفعيل</button></div></div>
+                <div><label class="text-sm text-slate-600">مدة الجلسة (دقائق)</label><input class="w-full border rounded-lg px-3 py-2" value="60"></div>
+                <div class="flex justify-end"><button class="bg-indigo-700 text-white px-4 py-2 rounded-lg">حفظ</button></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ADD PRODUCT MODAL -->
+  <div id="addProductModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40">
+    <div class="bg-white rounded-xl w-full max-w-lg mx-4 shadow-lg">
+      <div class="p-4 border-b flex items-center justify-between">
+        <h3 class="text-lg font-bold">إضافة منتج جديد</h3>
+        <button id="closeAddProduct" class="p-2 rounded-full hover:bg-slate-100"><i data-feather="x"></i></button>
+      </div>
+      <form id="addProductForm" class="p-6 space-y-3">
+        <div><label class="text-sm text-slate-600">اسم المنتج</label><input required class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="text-sm text-slate-600">القسم</label><select class="w-full border rounded-lg px-3 py-2"><option>أجهزة</option><option>ملابس</option></select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="text-sm text-slate-600">السعر</label><input type="number" class="w-full border rounded-lg px-3 py-2" /></div>
+          <div><label class="text-sm text-slate-600">الكمية</label><input type="number" class="w-full border rounded-lg px-3 py-2" /></div>
+        </div>
+        <div class="flex justify-end gap-3">
+          <button type="button" id="cancelAdd" class="px-4 py-2 border rounded-lg">إلغاء</button>
+          <button type="submit" class="px-4 py-2 bg-indigo-700 text-white rounded-lg">حفظ المنتج</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script>
+    // initial icons
+    feather.replace();
+
+    // views handling (SPA)
+    const navBtns = document.querySelectorAll('.nav-btn');
+    const views = document.querySelectorAll('section[id^="view-"]');
+    const pageTitle = document.getElementById('pageTitle');
+
+    function showView(name) {
+      views.forEach(v=>{
+        if(v.id === 'view-' + name) {
+          v.classList.remove('hidden');
+          v.style.opacity = 0;
+          // simple fade-in
+          requestAnimationFrame(()=> { v.style.transition = 'opacity .28s ease, transform .32s ease'; v.style.opacity = 1; v.style.transform = 'translateX(0)'; });
+        } else {
+          v.classList.add('hidden');
+        }
+      });
+
+      // update title icon and text
+      const iconMap = {
+        dashboard: 'home',
+        products: 'package',
+        inventory: 'database',
+        sales: 'dollar-sign',
+        reports: 'pie-chart',
+        users: 'users',
+        settings: 'settings'
+      };
+      const textMap = {
+        dashboard: 'لوحة التحكم',
+        products: 'المنتجات',
+        inventory: 'المخزن',
+        sales: 'المبيعات',
+        reports: 'التقارير',
+        users: 'المستخدمين',
+        settings: 'الإعدادات'
+      };
+      const ico = iconMap[name] || 'home';
+      pageTitle.innerHTML = `<i data-feather="${ico}"></i> ${textMap[name] || ''}`;
+      feather.replace();
+    }
+
+    navBtns.forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const view = btn.getAttribute('data-view');
+        // highlight active
+        navBtns.forEach(b=> b.classList.remove('bg-indigo-100','text-indigo-800'));
+        btn.classList.add('bg-indigo-100','text-indigo-800');
+        showView(view);
+      });
+    });
+
+    // default view
+    document.querySelector('.nav-btn[data-view="dashboard"]').classList.add('bg-indigo-100','text-indigo-800');
+    showView('dashboard');
+
+    // sidebar toggle
+    const sidebar = document.getElementById('sidebar');
+    const toggleSidebar = document.getElementById('toggleSidebar');
+    const main = document.getElementById('main');
+
+    toggleSidebar.addEventListener('click', ()=>{
+      sidebar.classList.toggle('sidebar-collapsed');
+      // adjust right margin of main
+      if(sidebar.classList.contains('sidebar-collapsed')) {
+        main.style.marginRight = '72px';
+        // change icon
+        toggleSidebar.querySelector('i').setAttribute('data-feather','chevron-right');
+      } else {
+        main.style.marginRight = '288px';
+        toggleSidebar.querySelector('i').setAttribute('data-feather','chevron-left');
+      }
+      feather.replace();
+    });
+
+    // add product modal logic
+    const addProductModal = document.getElementById('addProductModal');
+    const openAddProduct = document.getElementById('openAddProduct');
+    const closeAddProduct = document.getElementById('closeAddProduct');
+    const cancelAdd = document.getElementById('cancelAdd');
+    const addProductForm = document.getElementById('addProductForm');
+
+    openAddProduct?.addEventListener('click', ()=> addProductModal.classList.remove('hidden'));
+    closeAddProduct?.addEventListener('click', ()=> addProductModal.classList.add('hidden'));
+    cancelAdd?.addEventListener('click', ()=> addProductModal.classList.add('hidden'));
+    addProductModal.addEventListener('click', (e)=> { if(e.target === addProductModal) addProductModal.classList.add('hidden'); });
+
+    addProductForm?.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      // here you can collect form data and append to table or send to backend
+      alert('تم حفظ المنتج (وهمياً) — أكمل ربطه بالـ backend حسب حاجتك.');
+      addProductModal.classList.add('hidden');
+    });
+
+    // Charts
+    // dashboardChart
+    const ctxD = document.getElementById('dashboardChart').getContext('2d');
+    new Chart(ctxD, {
+      type: 'line',
+      data: {
+        labels: ['مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر'],
+        datasets: [{ label: 'المبيعات', data: [12500,18900,8000,21000,12000,23450], borderColor: 'rgba(30,58,138,1)', tension:0.35, fill:true, backgroundColor:'rgba(30,58,138,0.06)'}]
+      },
+      options:{ responsive:true, plugins:{ legend:{ display:false } } }
+    });
+
+    // sales channel chart
+    const ctxSC = document.getElementById('salesChannelChart')?.getContext('2d');
+    if(ctxSC){
+      new Chart(ctxSC, {
+        type: 'doughnut',
+        data: { labels:['الموقع','الفروع','منصات خارجية'], datasets:[{ data:[55,25,20], backgroundColor:['#1e3a8a','#10b981','#f59e0b'] }] },
+        options:{ responsive:true, plugins:{ legend:{ position:'bottom' } } }
+      });
+    }
+
+    // reports charts
+    const ctxR1 = document.getElementById('reportsSalesChart')?.getContext('2d');
+    if(ctxR1){
+      new Chart(ctxR1, { type:'bar', data:{ labels:['يناير','فبراير','مارس','ابريل','مايو','يونيو'], datasets:[{ label:'مبيعات', data:[12000,15000,9000,18000,14000,20000], backgroundColor:'#1e3a8a' }] }, options:{ responsive:true, plugins:{ legend:{ display:false } } }});
+    }
+    const ctxR2 = document.getElementById('reportsProductsChart')?.getContext('2d');
+    if(ctxR2){
+      new Chart(ctxR2, { type:'doughnut', data:{ labels:['أجهزة','ملابس','منزلية','تجميل'], datasets:[{ data:[40,30,20,10], backgroundColor:['#1e3a8a','#60a5fa','#10b981','#f59e0b'] }] }, options:{ responsive:true }});
+    }
+
+    // make main container margin correct initially
+    main.style.marginRight = '288px';
+
+    // responsive: collapse sidebar on small screens
+    window.addEventListener('resize', ()=>{
+      if(window.innerWidth < 900 && !sidebar.classList.contains('sidebar-collapsed')){
+        sidebar.classList.add('sidebar-collapsed');
+        main.style.marginRight = '72px';
+        feather.replace();
+      }
+      if(window.innerWidth >= 900 && sidebar.classList.contains('sidebar-collapsed')){
+        // keep user's choice; do nothing (user can toggle)
+      }
+    });
+  </script>
+</body>
+</html>
